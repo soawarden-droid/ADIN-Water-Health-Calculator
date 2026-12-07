@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADIN Water &amp; Health Calculator — water, BMI, sleep planner</title>
+<meta name="description" content="Free offline health helper by ADIN: daily water need, BMI with plain-words meaning, healthy weight range, sleep-cycle planner and a daily water tracker. English + Dari. Educational only, not medical advice.">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a1628; --card: #10233f; --card2: #0d1d36; --line: #1d3a63;
+    --text: #e8f0fe; --muted: #9db8dd; --accent: #5eb1ff; --accent2: #38d6c4;
+    --good: #3ddc84; --warn: #ffb340; --bad: #ff6b6b; --under: #6bc5ff;
+  }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  header { max-width: 1020px; margin: 0 auto; padding: 30px 20px 4px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand svg { flex: none; }
+  .brand .logo { font-size: 12px; letter-spacing: 5px; color: var(--accent); font-weight: 700; }
+  h1 { font-size: clamp(23px, 4.5vw, 34px); line-height: 1.2; margin-top: 2px; }
+  .sub { color: var(--muted); margin-top: 6px; max-width: 620px; line-height: 1.55; font-size: 15px; }
+  .lang { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; flex: none; margin-top: 6px; }
+  .lang button { background: transparent; color: var(--muted); border: 0; padding: 8px 18px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .lang button.on { background: var(--accent); color: #06182e; }
+  main { max-width: 1020px; margin: 0 auto; padding: 22px 20px 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; min-width: 0; }
+  .card.wide { grid-column: 1 / -1; }
+  .card h2 { font-size: 18px; display: flex; align-items: center; gap: 9px; margin-bottom: 4px; }
+  .card .hint { color: var(--muted); font-size: 13.5px; line-height: 1.55; margin-bottom: 16px; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; }
+  label { display: block; font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+  input, select { width: 100%; background: var(--card2); border: 1px solid var(--line); border-radius: 10px; color: var(--text); padding: 11px 12px; font-size: 16px; outline: none; }
+  input:focus, select:focus { border-color: var(--accent); }
+  .bignum { font-size: clamp(38px, 7vw, 54px); font-weight: 800; line-height: 1.05; }
+  .bignum small { font-size: 18px; color: var(--muted); font-weight: 600; }
+  .explain { color: var(--muted); line-height: 1.65; font-size: 14.5px; margin-top: 10px; }
+  .explain b { color: var(--text); }
+  .pill { display: inline-block; padding: 4px 14px; border-radius: 999px; font-weight: 700; font-size: 14px; margin-top: 8px; }
+  .pill.under { background: rgba(107,197,255,.16); color: var(--under); }
+  .pill.healthy { background: rgba(61,220,132,.16); color: var(--good); }
+  .pill.over { background: rgba(255,179,64,.16); color: var(--warn); }
+  .pill.obese { background: rgba(255,107,107,.16); color: var(--bad); }
+  .gauge { position: relative; height: 16px; border-radius: 999px; margin: 26px 0 8px;
+    background: linear-gradient(to right, var(--under) 0%, var(--under) 17.3%, var(--good) 17.3%, var(--good) 41.9%, var(--warn) 41.9%, var(--warn) 61.5%, var(--bad) 61.5%, var(--bad) 100%); }
+  [dir="rtl"] .gauge { background: linear-gradient(to left, var(--under) 0%, var(--under) 17.3%, var(--good) 17.3%, var(--good) 41.9%, var(--warn) 41.9%, var(--warn) 61.5%, var(--bad) 61.5%, var(--bad) 100%); }
+  .marker { position: absolute; top: -7px; width: 4px; height: 30px; background: #fff; border-radius: 2px; box-shadow: 0 0 0 2px rgba(0,0,0,.35); transform: translateX(-50%); transition: left .3s ease, right .3s ease; }
+  .scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 11.5px; }
+  .rows { display: grid; gap: 10px; margin-top: 6px; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .row .t { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .row .d { color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+  .row.best { border-color: var(--accent2); }
+  .row .star { color: var(--accent2); font-size: 12px; font-weight: 700; letter-spacing: .5px; }
+  .tracker { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+  .ringwrap { position: relative; width: 148px; height: 148px; flex: none; }
+  .ringwrap svg { transform: rotate(-90deg); }
+  .ringlabel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ringlabel .n { font-size: 30px; font-weight: 800; }
+  .ringlabel .of { color: var(--muted); font-size: 12.5px; }
+  .glasses { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 200px; }
+  .glass { width: 44px; height: 52px; border-radius: 6px 6px 12px 12px; border: 2px solid var(--line); background: var(--card2); cursor: pointer; position: relative; overflow: hidden; padding: 0; }
+  .glass .fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(to top, #1f7fe0, var(--accent)); transition: height .25s ease; }
+  .glass.full .fill { height: 82%; }
+  .glass:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tbtns { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .tbtns button { background: var(--accent); color: #06182e; border: 0; border-radius: 999px; padding: 10px 20px; font-weight: 700; font-size: 14.5px; cursor: pointer; }
+  .tbtns button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  .note { max-width: 1020px; margin: 8px auto 0; padding: 0 20px; }
+  .note div { background: rgba(255,179,64,.09); border: 1px solid rgba(255,179,64,.4); color: #ffd9a0; border-radius: 12px; padding: 14px 18px; font-size: 14px; line-height: 1.6; }
+  footer { text-align: center; color: #6d87ad; font-size: 13px; padding: 26px 20px 42px; }
+  footer a { color: var(--accent); text-decoration: none; }
+  #testresults { display: none; max-width: 1020px; margin: 16px auto; padding: 16px 20px; background: #06182e; border: 1px solid var(--line); border-radius: 12px; font-family: ui-monospace, monospace; font-size: 13px; white-space: pre-wrap; }
+  @media (max-width: 720px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="brand">
+      <svg width="42" height="42" viewBox="0 0 48 48" aria-hidden="true"><polygon points="24,4 44,42 4,42" fill="#1f7fe0"/><polygon points="24,4 44,42 24,42" fill="#5eb1ff"/><polygon points="24,18 34,38 14,38" fill="#0a1628"/></svg>
+      <div>
+        <div class="logo">A D I N</div>
+        <h1 data-i="title">Water &amp; Health Calculator</h1>
+      </div>
+    </div>
+    <p class="sub" data-i="sub">How much water you need, what your BMI means, and when to sleep — in simple words. Everything runs on your device, offline.</p>
+  </div>
+  <div class="lang" role="group" aria-label="Language">
+    <button id="langEn" class="on" type="button">English</button>
+    <button id="langFa" type="button">دری</button>
+  </div>
+</header>
+
+<main>
+  <section class="card wide">
+    <h2>🧍 <span data-i="aboutYou">About you</span></h2>
+    <p class="hint" data-i="aboutHint">Fill these in once — every answer below updates as you type. Nothing is sent anywhere.</p>
+    <div class="fields">
+      <div><label for="age" data-i="age">Age (years)</label><input id="age" type="number" min="2" max="120" value="27" inputmode="numeric"></div>
+      <div><label for="weight" data-i="weight">Weight (kg)</label><input id="weight" type="number" min="10" max="400" value="70" inputmode="decimal"></div>
+      <div><label for="height" data-i="height">Height (cm)</label><input id="height" type="number" min="80" max="250" value="175" inputmode="numeric"></div>
+      <div><label for="activity" data-i="activity">Daily activity</label>
+        <select id="activity">
+          <option value="low" data-i="actLow">Low — mostly sitting</option>
+          <option value="moderate" selected data-i="actMod">Moderate — walking, light work</option>
+          <option value="active" data-i="actActive">Active — physical work / sport</option>
+          <option value="athlete" data-i="actAthlete">Athlete — hard training</option>
+        </select>
+      </div>
+      <div><label for="wake" data-i="wake">I wake up at</label><input id="wake" type="time" value="06:30"></div>
+      <div><label for="bed" data-i="bed">I go to bed at</label><input id="bed" type="time" value="23:00"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>💧 <span data-i="waterTitle">Your daily water</span></h2>
+    <p class="hint" data-i="waterHint">A simple rule: about 35 ml of water for every kilo of your body, plus extra when you move a lot and sweat.</p>
+    <div class="bignum"><span id="waterLiters">2.8</span> <small data-i="liters">liters</small></div>
+    <p class="explain" id="waterExplain"></p>
+  </section>
+
+  <section class="card">
+    <h2>⚖️ <span data-i="bmiTitle">Your BMI</span></h2>
+    <p class="hint" data-i="bmiHint">BMI compares your weight to your height. It is a rough guide, not a full picture of health.</p>
+    <div class="bignum"><span id="bmiNum">22.9</span></div>
+    <span class="pill healthy" id="bmiPill"></span>
+    <div class="gauge" aria-hidden="true"><div class="marker" id="bmiMarker"></div></div>
+    <div class="scale"><span>14</span><span>18.5</span><span>25</span><span>30</span><span>40</span></div>
+    <p class="explain" id="bmiExplain"></p>
+    <p class="explain" id="ageNote" style="color:#ffd9a0"></p>
+  </section>
+
+  <section class="card">
+    <h2>🌙 <span data-i="sleepTitle">Sleep planner</span></h2>
+    <p class="hint" data-i="sleepHint">Sleep works in cycles of about 90 minutes. Waking at the end of a cycle feels easier than waking in the middle. We add 15 minutes to fall asleep.</p>
+    <p class="explain" style="margin:0 0 10px"><b data-i="sleepBed">To wake up fresh, go to bed at:</b></p>
+    <div class="rows" id="bedRows"></div>
+    <p class="explain" style="margin:16px 0 10px"><b data-i="sleepWake">Or, from your bedtime, wake up at:</b></p>
+    <div class="rows" id="wakeRows"></div>
+  </section>
+
+  <section class="card">
+    <h2>🥛 <span data-i="trackerTitle">Today's water tracker</span></h2>
+    <p class="hint" data-i="trackerHint">Tap a glass each time you drink one (about 250 ml). It resets by itself tomorrow.</p>
+    <div class="tracker">
+      <div class="ringwrap">
+        <svg width="148" height="148" viewBox="0 0 148 148">
+          <circle cx="74" cy="74" r="64" fill="none" stroke="#1d3a63" stroke-width="13"/>
+          <circle id="ring" cx="74" cy="74" r="64" fill="none" stroke="#5eb1ff" stroke-width="13" stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402"/>
+        </svg>
+        <div class="ringlabel"><div class="n" id="ringNum">0</div><div class="of" id="ringOf"></div></div>
+      </div>
+      <div>
+        <div class="glasses" id="glasses"></div>
+        <div class="tbtns">
+          <button type="button" id="addGlass" data-i="drank">I drank a glass +</button>
+          <button type="button" class="ghost" id="undoGlass" data-i="undo">Undo</button>
+        </div>
+        <p class="explain" id="trackerMsg"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="note"><div>⚠️ <span data-i="disclaimer">Educational only — this is not medical advice. BMI and water rules are rough guides for adults and do not fit everyone (children, pregnancy, kidney or heart problems, athletes). If you are worried about your health, talk to a doctor.</span></div></div>
+
+<pre id="testresults"></pre>
+
+<footer><span data-i="footer">Built by ADIN</span> — <a href="https://adin-company.netlify.app">adin-company.netlify.app</a></footer>
+
+<script>
+"use strict";
+/* ---------- pure math (also used by the self-test) ---------- */
+var ACTIVITY_EXTRA_ML = { low: 0, moderate: 350, active: 700, athlete: 1000 };
+function waterNeedMl(weightKg, activity) {
+  if (!(weightKg > 0)) return 0;
+  return Math.round(weightKg * 35 + (ACTIVITY_EXTRA_ML[activity] || 0));
+}
+function glassesFor(ml) { return Math.max(1, Math.round(ml / 250)); }
+function calcBMI(weightKg, heightCm) {
+  if (!(weightKg > 0) || !(heightCm > 0)) return 0;
+  var m = heightCm / 100;
+  return weightKg / (m * m);
+}
+function bmiCategory(bmi) {           // WHO adult categories
+  if (bmi < 18.5) return "under";
+  if (bmi < 25) return "healthy";
+  if (bmi < 30) return "over";
+  return "obese";
+}
+function healthyRangeKg(heightCm) {
+  var m = heightCm / 100;
+  return [18.5 * m * m, 24.9 * m * m];
+}
+function toMin(hhmm) { var p = String(hhmm).split(":"); return (+p[0]) * 60 + (+p[1]); }
+function fmtTime(mins) {
+  mins = ((mins % 1440) + 1440) % 1440;
+  var h = Math.floor(mins / 60), m = mins % 60;
+  return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+}
+var FALL_ASLEEP_MIN = 15, CYCLE_MIN = 90;
+function bedtimeFor(wakeHHMM, cycles) { return fmtTime(toMin(wakeHHMM) - FALL_ASLEEP_MIN - cycles * CYCLE_MIN); }
+function wakeTimeFor(bedHHMM, cycles) { return fmtTime(toMin(bedHHMM) + FALL_ASLEEP_MIN + cycles * CYCLE_MIN); }
+
+/* ---------- words ---------- */
+var I18N = {
+  en: {
+    title: "Water & Health Calculator",
+    sub: "How much water you need, what your BMI means, and when to sleep — in simple words. Everything runs on your device, offline.",
+    aboutYou: "About you", aboutHint: "Fill these in once — every answer below updates as you type. Nothing is sent anywhere.",
+    age: "Age (years)", weight: "Weight (kg)", height: "Height (cm)", activity: "Daily activity",
+    actLow: "Low — mostly sitting", actMod: "Moderate — walking, light work",
+    actActive: "Active — physical work / sport", actAthlete: "Athlete — hard training",
+    wake: "I wake up at", bed: "I go to bed at",
+    waterTitle: "Your daily water",
+    waterHint: "A simple rule: about 35 ml of water for every kilo of your body, plus extra when you move a lot and sweat.",
+    liters: "liters",
+    waterExplain: function (glasses, ml) { return "That is about <b>" + glasses + " glasses</b> a day (one glass ≈ 250 ml). Food also gives you some water, so do not force it — drink when thirsty, more on hot days."; },
+    bmiTitle: "Your BMI", bmiHint: "BMI compares your weight to your height. It is a rough guide, not a full picture of health.",
+    cat: { under: "Underweight", healthy: "Healthy range", over: "Overweight", obese: "Obese" },
+    bmiExplain: function (cat, lo, hi) {
+      var base = {
+        under: "Your weight is <b>below</b> the healthy range for your height. Eating regular, nourishing meals matters — and if you keep losing weight without trying, see a doctor.",
+        healthy: "Your weight is <b>inside</b> the healthy range for your height. Keep doing what you are doing: move daily, sleep well, eat balanced meals.",
+        over: "Your weight is <b>above</b> the healthy range for your height. Small steady steps help most: daily walks, fewer sugary drinks, regular sleep.",
+        obese: "Your weight is <b>well above</b> the healthy range for your height. This raises health risks over time — a doctor can help you make a safe, steady plan."
+      }[cat];
+      return base + " For your height, the healthy range is about <b>" + lo + "–" + hi + " kg</b>.";
+    },
+    sleepTitle: "Sleep planner",
+    sleepHint: "Sleep works in cycles of about 90 minutes. Waking at the end of a cycle feels easier than waking in the middle. We add 15 minutes to fall asleep.",
+    sleepBed: "To wake up fresh, go to bed at:", sleepWake: "Or, from your bedtime, wake up at:",
+    cycles: function (c) { return c + " cycles · " + (c * 1.5) + " hours of sleep"; },
+    best: "★ BEST FOR MOST ADULTS",
+    trackerTitle: "Today's water tracker",
+    trackerHint: "Tap a glass each time you drink one (about 250 ml). It resets by itself tomorrow.",
+    drank: "I drank a glass +", undo: "Undo",
+    ofGlasses: function (goal) { return "of " + goal + " glasses"; },
+    trackerMsg: function (done, goal) {
+      if (done >= goal) return "🎉 Goal reached — well done! No need to force more.";
+      if (done === 0) return "Start with one glass now. Small sips all day beat one big drink.";
+      return (goal - done) + " more glass" + (goal - done === 1 ? "" : "es") + " to reach today's goal. Keep a bottle near you.";
+    },
+    disclaimer: "Educational only — this is not medical advice. BMI and water rules are rough guides for adults and do not fit everyone (children, pregnancy, kidney or heart problems, athletes). If you are worried about your health, talk to a doctor.",
+    footer: "Built by ADIN",
+    ageYoung: "Note: BMI categories here are for adults. For children and teenagers, a doctor uses age-and-sex charts instead.",
+    ageOld: "Note: for older adults a slightly higher BMI can be normal. A doctor knows your full picture."
+  },
+  fa: {
+    title: "ماشین‌حساب آب و صحت",
+    sub: "چقدر آب ضرورت دارید، شاخص تودهٔ بدنی شما چه معنا دارد و چه وقت بخوابید — به کلمات ساده. همه‌چیز در موبایل شما کار می‌کند، بدون انترنت.",
+    aboutYou: "دربارهٔ شما", aboutHint: "این‌ها را یک بار پر کنید — همهٔ جواب‌های پایین با نوشتن شما تازه می‌شوند. هیچ معلومات فرستاده نمی‌شود.",
+    age: "عمر (سال)", weight: "وزن (کیلوگرام)", height: "قد (سانتی‌متر)", activity: "فعالیت روزانه",
+    actLow: "کم — بیشتر نشسته", actMod: "متوسط — پیاده‌روی، کار سبک",
+    actActive: "زیاد — کار جسمی / ورزش", actAthlete: "ورزشکار — تمرین سخت",
+    wake: "وقت بیدار شدن", bed: "وقت خوابیدن",
+    waterTitle: "آب روزانهٔ شما",
+    waterHint: "یک قاعدهٔ ساده: برای هر کیلو وزن بدن تقریباً ۳۵ ملی‌لیتر آب، و وقتی زیاد حرکت می‌کنید و عرق می‌کنید، کمی بیشتر.",
+    liters: "لیتر",
+    waterExplain: function (glasses) { return "یعنی تقریباً <b>" + glasses + " گیلاس</b> در روز (یک گیلاس تقریباً ۲۵۰ ملی‌لیتر). غذا هم کمی آب به بدن می‌دهد، پس خود را مجبور نکنید — وقتی تشنه شدید بنوشید، در روزهای گرم بیشتر."; },
+    bmiTitle: "شاخص تودهٔ بدنی شما", bmiHint: "این شاخص وزن شما را با قد شما مقایسه می‌کند. یک راهنمای تقریبی است، نه تصویر کامل صحت.",
+    cat: { under: "کم‌وزن", healthy: "در حد صحتمند", over: "اضافه‌وزن", obese: "چاق" },
+    bmiExplain: function (cat, lo, hi) {
+      var base = {
+        under: "وزن شما <b>پایین‌تر</b> از حد صحتمند برای قد شماست. غذای منظم و مقوی مهم است — و اگر بدون کوشش وزن کم می‌کنید، به داکتر مراجعه کنید.",
+        healthy: "وزن شما <b>در داخل</b> حد صحتمند برای قد شماست. همین کار را ادامه دهید: هر روز حرکت، خواب خوب، غذای متوازن.",
+        over: "وزن شما <b>بالاتر</b> از حد صحتمند برای قد شماست. قدم‌های کوچک و پیوسته بهترین است: پیاده‌روی روزانه، نوشابهٔ کمتر، خواب منظم.",
+        obese: "وزن شما <b>بسیار بالاتر</b> از حد صحتمند برای قد شماست. این با گذشت وقت خطر صحی را زیاد می‌کند — داکتر می‌تواند یک پلان امن و آهسته بسازد."
+      }[cat];
+      return base + " برای قد شما، وزن مناسب تقریباً <b>" + lo + " تا " + hi + " کیلوگرام</b> است.";
+    },
+    sleepTitle: "برنامهٔ خواب",
+    sleepHint: "خواب در دوره‌های تقریباً ۹۰ دقیقه‌ای کار می‌کند. بیدار شدن در آخر یک دوره آسان‌تر از وسط آن است. ما ۱۵ دقیقه برای به خواب رفتن اضافه می‌کنیم.",
+    sleepBed: "برای بیدار شدن تازه، در این وقت بخوابید:", sleepWake: "یا از وقت خواب شما، در این وقت بیدار شوید:",
+    cycles: function (c) { return c + " دوره · " + (c * 1.5) + " ساعت خواب"; },
+    best: "★ بهترین برای بیشتر بزرگ‌سالان",
+    trackerTitle: "تعقیب آب امروز",
+    trackerHint: "هر بار که یک گیلاس آب نوشیدید، روی یک گیلاس بزنید (تقریباً ۲۵۰ ملی‌لیتر). فردا خودش از نو شروع می‌شود.",
+    drank: "یک گیلاس نوشیدم +", undo: "پس گرفتن",
+    ofGlasses: function (goal) { return "از " + goal + " گیلاس"; },
+    trackerMsg: function (done, goal) {
+      if (done >= goal) return "🎉 به هدف رسیدید — آفرین! لازم نیست بیشتر بنوشید.";
+      if (done === 0) return "حالا با یک گیلاس شروع کنید. جرعه‌های کوچک در تمام روز بهتر از یک نوشیدن بزرگ است.";
+      return (goal - done) + " گیلاس دیگر تا هدف امروز مانده است. یک بوتل آب نزدیک خود نگه دارید.";
+    },
+    disclaimer: "فقط برای آموزش است — این مشورهٔ طبی نیست. قاعده‌های شاخص تودهٔ بدنی و آب راهنمای تقریبی برای بزرگ‌سالان است و برای همه مناسب نیست (اطفال، حاملگی، مشکلات گرده یا قلب، ورزشکاران). اگر نگران صحت خود هستید، با داکتر صحبت کنید.",
+    footer: "ساخته‌شده توسط ADIN",
+    ageYoung: "توجه: دسته‌های شاخص تودهٔ بدنی در اینجا برای بزرگ‌سالان است. برای اطفال و نوجوانان، داکتر از جدول‌های عمر و جنس استفاده می‌کند.",
+    ageOld: "توجه: برای بزرگ‌سالان مسن، شاخص کمی بالاتر می‌تواند نورمال باشد. داکتر تصویر کامل شما را می‌داند."
+  }
+};
+
+/* ---------- state ---------- */
+var lang = "en";
+var LS_KEY = "adin-water-tracker-v1";
+function todayKey() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+function loadTracker() {
+  try {
+    var raw = localStorage.getItem(LS_KEY);
+    if (raw) { var o = JSON.parse(raw); if (o && o.date === todayKey() && typeof o.count === "number") return o.count; }
+  } catch (e) {}
+  return 0;
+}
+function saveTracker(count) {
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ date: todayKey(), count: count })); } catch (e) {}
+}
+var trackerCount = loadTracker();
+
+var $ = function (id) { return document.getElementById(id); };
+function num(id) { var v = parseFloat($(id).value); return isFinite(v) ? v : 0; }
+
+function render() {
+  var t = I18N[lang];
+  document.querySelectorAll("[data-i]").forEach(function (el) {
+    var k = el.getAttribute("data-i");
+    if (typeof t[k] === "string") el.textContent = t[k];
+  });
+
+  var weight = num("weight"), height = num("height"), activity = $("activity").value;
+
+  /* water */
+  var ml = waterNeedMl(weight, activity);
+  var glasses = glassesFor(ml);
+  $("waterLiters").textContent = (ml / 1000).toFixed(1);
+  $("waterExplain").innerHTML = t.waterExplain(glasses, ml);
+
+  /* BMI */
+  var bmi = calcBMI(weight, height);
+  var cat = bmiCategory(bmi);
+  $("bmiNum").textContent = bmi ? bmi.toFixed(1) : "—";
+  var pill = $("bmiPill");
+  pill.textContent = t.cat[cat];
+  pill.className = "pill " + cat;
+  var pct = Math.min(100, Math.max(0, (bmi - 14) / (40 - 14) * 100));
+  var marker = $("bmiMarker");
+  if (lang === "fa") { marker.style.right = pct + "%"; marker.style.left = "auto"; }
+  else { marker.style.left = pct + "%"; marker.style.right = "auto"; }
+  var range = healthyRangeKg(height);
+  $("bmiExplain").innerHTML = t.bmiExplain(cat, range[0].toFixed(0), range[1].toFixed(0));
+  var age = num("age");
+  $("ageNote").textContent = age > 0 && age < 18 ? t.ageYoung : (age >= 65 ? t.ageOld : "");
+
+  /* sleep */
+  var wake = $("wake").value || "06:30", bed = $("bed").value || "23:00";
+  function rows(el, times) {
+    el.innerHTML = times.map(function (r) {
+      return '<div class="row' + (r.cycles === 5 ? " best" : "") + '"><div><div class="t">' + r.time + '</div>' +
+        (r.cycles === 5 ? '<div class="star">' + t.best + "</div>" : "") +
+        '</div><div class="d">' + t.cycles(r.cycles) + "</div></div>";
+    }).join("");
+  }
+  rows($("bedRows"), [6, 5, 4].map(function (c) { return { cycles: c, time: bedtimeFor(wake, c) }; }));
+  rows($("wakeRows"), [4, 5, 6].map(function (c) { return { cycles: c, time: wakeTimeFor(bed, c) }; }));
+
+  /* tracker */
+  var goal = glasses;
+  trackerCount = Math.min(trackerCount, goal + 4);
+  $("ringNum").textContent = trackerCount;
+  $("ringOf").textContent = t.ofGlasses(goal);
+  var circ = 402;
+  $("ring").style.strokeDashoffset = String(circ - circ * Math.min(1, trackerCount / goal));
+  $("ring").style.stroke = trackerCount >= goal ? "#3ddc84" : "#5eb1ff";
+  var g = $("glasses");
+  g.innerHTML = "";
+  for (var i = 0; i < goal; i++) {
+    (function (idx) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "glass" + (idx < trackerCount ? " full" : "");
+      b.setAttribute("aria-label", "glass " + (idx + 1));
+      b.innerHTML = '<span class="fill"></span>';
+      b.addEventListener("click", function () {
+        trackerCount = (idx < trackerCount && idx === trackerCount - 1) ? idx : idx + 1;
+        saveTracker(trackerCount); render();
+      });
+      g.appendChild(b);
+    })(i);
+  }
+  $("trackerMsg").textContent = t.trackerMsg(trackerCount, goal);
+}
+
+function setLang(l) {
+  lang = l;
+  document.documentElement.lang = l === "fa" ? "fa-af" : "en";
+  document.documentElement.dir = l === "fa" ? "rtl" : "ltr";
+  $("langEn").classList.toggle("on", l === "en");
+  $("langFa").classList.toggle("on", l === "fa");
+  render();
+}
+
+["age", "weight", "height", "activity", "wake", "bed"].forEach(function (id) {
+  $(id).addEventListener("input", render);
+  $(id).addEventListener("change", render);
+});
+$("langEn").addEventListener("click", function () { setLang("en"); });
+$("langFa").addEventListener("click", function () { setLang("fa"); });
+$("addGlass").addEventListener("click", function () { trackerCount++; saveTracker(trackerCount); render(); });
+$("undoGlass").addEventListener("click", function () { trackerCount = Math.max(0, trackerCount - 1); saveTracker(trackerCount); render(); });
+
+/* demo state for screenshot: ?demo=1 */
+if (/[?&]demo=1/.test(location.search)) {
+  $("age").value = 27; $("weight").value = 70; $("height").value = 175;
+  $("activity").value = "moderate"; $("wake").value = "06:30"; $("bed").value = "23:00";
+  trackerCount = 5; saveTracker(trackerCount);
+}
+render();
+
+/* ---------- self-test: ?test=1 ---------- */
+if (/[?&]test=1/.test(location.search)) {
+  var out = [], pass = 0, fail = 0;
+  function check(name, cond) { out.push((cond ? "PASS" : "FAIL") + "  " + name); cond ? pass++ : fail++; }
+  check("BMI 70kg/175cm = 22.9", Math.abs(calcBMI(70, 175) - 22.857) < 0.01);
+  check("BMI 100kg/170cm = 34.6 obese", bmiCategory(calcBMI(100, 170)) === "obese");
+  check("category boundaries 18.4/18.5/24.9/25/30",
+    bmiCategory(18.4) === "under" && bmiCategory(18.5) === "healthy" &&
+    bmiCategory(24.9) === "healthy" && bmiCategory(25) === "over" && bmiCategory(30) === "obese");
+  check("healthy range 175cm ≈ 57–76 kg", Math.round(healthyRangeKg(175)[0]) === 57 && Math.round(healthyRangeKg(175)[1]) === 76);
+  check("water 70kg low = 2450 ml", waterNeedMl(70, "low") === 2450);
+  check("water 70kg moderate = 2800 ml", waterNeedMl(70, "moderate") === 2800);
+  check("water 80kg athlete = 3800 ml", waterNeedMl(80, "athlete") === 3800);
+  check("glasses 2800ml = 11", glassesFor(2800) === 11);
+  check("bedtimes wake 07:00 → 21:45 / 23:15 / 00:45",
+    bedtimeFor("07:00", 6) === "21:45" && bedtimeFor("07:00", 5) === "23:15" && bedtimeFor("07:00", 4) === "00:45");
+  check("wake times bed 23:00 → 05:15 / 06:45 / 08:15",
+    wakeTimeFor("23:00", 4) === "05:15" && wakeTimeFor("23:00", 5) === "06:45" && wakeTimeFor("23:00", 6) === "08:15");
+  check("invalid inputs give 0, not NaN", calcBMI(0, 175) === 0 && waterNeedMl(0, "low") === 0);
+  saveTracker(7);
+  check("tracker persists same day", loadTracker() === 7);
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ date: "2000-1-1", count: 9 })); } catch (e) {}
+  check("tracker resets on a new day", loadTracker() === 0);
+  setLang("fa");
+  check("Dari toggle sets RTL + fa-af", document.documentElement.dir === "rtl" && document.documentElement.lang === "fa-af");
+  setLang("en");
+  check("rendered water = 2.8 L for demo inputs", $("waterLiters").textContent === "2.8");
+  check("rendered BMI = 22.9", $("bmiNum").textContent === "22.9");
+  var box = $("testresults");
+  box.style.display = "block";
+  box.textContent = "SELF-TEST: " + pass + " passed, " + fail + " failed\n" + out.join("\n");
+}
+</script>
+</body>
+</html>
